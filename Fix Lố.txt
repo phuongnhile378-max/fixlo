@@ -1,0 +1,45 @@
+using UnityEngine;
+
+public class AntiOvershoot : MonoBehaviour
+{
+    public float maxDeltaPx   = 60f;
+    public float jerkThresh   = 8f;
+    public float jerkDamp     = 0.5f;
+    public float clampRamp    = 0.1f;
+
+    Vector2 prevDelta;
+    Vector2 prevPos;
+    float   dynMax;
+    bool    active;
+
+    public void Begin(Vector2 pos){
+        prevPos=pos; prevDelta=Vector2.zero;
+        dynMax=maxDeltaPx; active=true;
+    }
+
+    public void End(){
+        active=false;
+    }
+
+    public Vector2 Process(Vector2 delta){
+        if(!active) return delta;
+
+        Vector2 jerk=delta-prevDelta;
+        if(Mathf.Abs(jerk.x)>jerkThresh)
+            delta.x=prevDelta.x+Mathf.Sign(jerk.x)*jerkThresh*jerkDamp;
+        if(Mathf.Abs(jerk.y)>jerkThresh)
+            delta.y=prevDelta.y+Mathf.Sign(jerk.y)*jerkThresh*jerkDamp;
+
+        float mag=delta.magnitude;
+        if(mag>dynMax){
+            delta=delta.normalized*dynMax;
+        }
+        dynMax=Mathf.Lerp(dynMax,maxDeltaPx,clampRamp);
+        dynMax=Mathf.Clamp(dynMax,maxDeltaPx*0.3f,maxDeltaPx);
+
+        prevDelta=delta;
+        return delta;
+    }
+
+    public float DynMax => dynMax;
+}
